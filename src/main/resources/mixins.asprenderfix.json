@@ -1,0 +1,18 @@
+{
+  "required": false,
+  "minVersion": "0.8",
+  "package": "com.server.asprenderfix.mixin",
+  "plugin": "com.server.asprenderfix.mixin.ASPCompatMixinPlugin",
+  "compatibilityLevel": "JAVA_8",
+  "target": "@env(DEFAULT)",
+  "mixins": [
+    "MixinTileMolecularTransformer",
+    "MixinTileMolecularTransformerSSP"
+  ],
+  "client": [
+    "client.MixinRenderMolecularTransformer",
+    "client.MixinRenderMolecularTransformerSSP",
+    "client.MixinTransformerModel",
+    "client.MixinTransformerModelSSP"
+  ]
+}

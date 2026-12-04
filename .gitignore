@@ -1,0 +1,41 @@
+# eclipse
+bin
+*.launch
+.settings
+.metadata
+.classpath
+.project
+
+# idea
+out
+*.ipr
+*.iws
+*.iml
+.idea
+
+# gradle
+build
+.gradle
+
+# other
+eclipse
+run
+
+# Files from Forge MDK
+forge*changelog.txt
+
+# 第三方模组反编译源码与处理产物（不入库）
+*.jar.src/
+*.jar.src.zip
+asp-desrg/
+
+# 编译依赖的第三方模组 jar（版本清单见 README「从源码构建」，自行放置）
+libs/*.jar
+
+# 本地发布产物目录
+mcmodsrepo/
+
+# 系统杂项
+Thumbs.db
+Desktop.ini
+.DS_Store
