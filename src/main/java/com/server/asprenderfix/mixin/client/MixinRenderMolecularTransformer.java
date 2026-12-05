@@ -11,7 +11,6 @@ import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
-import org.lwjgl.opengl.GL11;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Unique;
@@ -47,6 +46,28 @@ public abstract class MixinRenderMolecularTransformer extends TileEntitySpecialR
     private static int aspfix$ticker = 0;
 
     /**
+     * 关键修复：TESR 的 popAttrib（func_179099_b）之后把混合状态强制同步回规范环境。
+     *
+     * 实测（diag 日志）：本环境下 popAttrib 只恢复了 blend 开关，没恢复混合因子——
+     * renderCore 用的加色因子 (770,1) 会残留到后续渲染；而 GlStateManager 缓存仍
+     * 记作 (770,771)，后续所有托管 blendFunc(SRC_ALPHA, ONE_MINUS_SRC_ALPHA) 调用
+     * 都因缓存命中被跳过，泄漏自持——之后画的一切（箱子等不自管混合因子的
+     * TileEntity）都按加色混合渲染，观感即"整机半透明/幽灵化"。
+     *
+     * 在这里用 GlStateManager 显式重设（同时更新缓存与真实 GL），把状态收敛回
+     * TESR 段的规范环境（blend 开、标准因子、光照开、深度写开、白色）。
+     */
+    @Inject(method = "render", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/renderer/GlStateManager;func_179099_b()V", shift = At.Shift.AFTER))
+    private void aspfix$afterPopAttrib(TileEntityMolecularAssembler te, double x, double y, double z,
+                                       float partialTicks, int destroyStage, float alpha, CallbackInfo ci) {
+        GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+        GlStateManager.enableLighting();
+        GlStateManager.depthMask(true);
+        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
+    }
+
+    /**
      * 修复版能量核心绘制（替换原 renderCore，动画观感与原设计一致）
      */
     @Overwrite
@@ -72,10 +93,15 @@ public abstract class MixinRenderMolecularTransformer extends TileEntitySpecialR
         BufferBuilder buffer = tessellator.getBuffer();
 
         // ---- 等离子体四边形：原色 Color(12648447) = (192, 255, 255) ----
-        GL11.glPushMatrix();
-        GL11.glDepthMask(false);
-        GL11.glEnable(GL11.GL_BLEND);
-        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+        // 注意全部走 GlStateManager（缓存感知）：裸 GL11 调用会绕过状态缓存，
+        // 一旦 popAttrib 没能恢复混合因子，缓存认为还是 (770,771) 而真实 GL 已是
+        // (770,1)，后续所有托管 blendFunc 调用都会因缓存命中被跳过 → 加色因子
+        // 永久泄漏 → 之后渲染的箱子/机器全部被加色洗成半透明（幽灵化）。
+        // （1.7.10 没有 GlStateManager 缓存层，裸 GL11 无此问题。）
+        GlStateManager.pushMatrix();
+        GlStateManager.depthMask(false);
+        GlStateManager.enableBlend();
+        GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
         this.bindTexture(aspfix$PLAZMA);
 
         int phase = aspfix$ticker % 16;
@@ -97,15 +123,15 @@ public abstract class MixinRenderMolecularTransformer extends TileEntitySpecialR
         aspfix$vertex(buffer, posX + rotationX * scaleCore - rotationYZ * scaleCore, posY - rotationXZ * scaleCore,
                 posZ + rotationZ * scaleCore - rotationXY * scaleCore, xBottom, yTop, 192, 255, 255);
         tessellator.draw();
-        GL11.glDisable(GL11.GL_BLEND);
-        GL11.glDepthMask(true);
-        GL11.glPopMatrix();
+        GlStateManager.disableBlend();
+        GlStateManager.depthMask(true);
+        GlStateManager.popMatrix();
 
         // ---- 粒子四边形：白色，尺寸带呼吸动画 ----
-        GL11.glPushMatrix();
-        GL11.glDepthMask(false);
-        GL11.glEnable(GL11.GL_BLEND);
-        GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+        GlStateManager.pushMatrix();
+        GlStateManager.depthMask(false);
+        GlStateManager.enableBlend();
+        GlStateManager.blendFunc(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE);
         this.bindTexture(aspfix$PARTICLES);
 
         phase += 24;
@@ -130,9 +156,9 @@ public abstract class MixinRenderMolecularTransformer extends TileEntitySpecialR
                 posZ + rotationZ * scaleCore - rotationXY * scaleCore, xBottom, yTop, 255, 255, 255);
         GlStateManager.enableLighting();
         tessellator.draw();
-        GL11.glDisable(GL11.GL_BLEND);
-        GL11.glDepthMask(true);
-        GL11.glPopMatrix();
+        GlStateManager.disableBlend();
+        GlStateManager.depthMask(true);
+        GlStateManager.popMatrix();
     }
 
     /** 单顶点：位置 + 顶点色 + UV + 全亮 lightmap（原实现缺后两者导致不可见） */

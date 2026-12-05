@@ -29,9 +29,6 @@ forge*changelog.txt
 *.jar.src.zip
 asp-desrg/
 
-# 编译依赖的第三方模组 jar（版本清单见 README「从源码构建」，自行放置）
-libs/*.jar
-
 # 本地发布产物目录
 mcmodsrepo/
 

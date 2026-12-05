@@ -37,9 +37,9 @@ grep -i "checklight" methods.csv
 | `world` | `field_145850_b` | TileEntity | mixin 里判断端侧 |
 | `pos` | `field_174879_c` | TileEntity | 定位日志 |
 | `isRemote` | `field_72995_K` | World | 服务端过滤 |
-| `getActive()` / `setActive()` | 明文（IC2 自有） | ic2 TileEntityBlock | 工作状态读写 |
-| `updateEntityServer()` | 明文（IC2 自有） | ic2 TileEntityBlock | 服务端 tick 注入点 |
-| `getNetworkedFields()` | 明文（IC2 自有） | ic2 TileEntityBlock | 同步白名单注入点 |
+| `getActive()` / `setActive()` | 明文（IC2 自有） | ic2 TileEntityBlock | 工作状态读写（setActive 自带网络同步，见 ic2-asp-bytecode-notes §一） |
+| `updateEntityServer()` | 明文（IC2 自有） | ic2 TileEntityBlock | 服务端 tick（IC2 原生已同步 active，无需注入） |
+| `getNetworkedFields()` | 明文（IC2 自有） | ic2 TileEntityBlock | 同步白名单（IC2 基类已含 active，曾误以为缺失） |
 | `onNetworkUpdate(String)` | 明文（IC2 自有） | ic2 TileEntityBlock | 客户端收包回调 |
 | `render(...)` | `func_192841_a`（桥方法） | TileEntitySpecialRenderer | TESR 渲染注入点 |
 
@@ -109,3 +109,5 @@ grep -i "checklight" methods.csv
 4. 多目标 mixin 任一目标缺失即整体失败 → 可选 mod 必须单目标单文件。
 5. mixin 包里不能放普通辅助类（会被拒绝加载）。
 6. 插件存在性探测用 `getResourceAsStream`，绝不能 `Class.forName`（重入加载会永久毒化目标类）。
+7. **改 GL 状态一律走 `GlStateManager`，不要裸 `GL11.*`**——缓存命中即跳过真实调用，裸调用会让缓存与真实 GL 脱钩，泄漏自持（1.7.10 无缓存层故裸调用无害，旧代码移植的隐性坑）。
+8. **穿过 `pushAttrib`/`popAttrib` 边界后，用 GlStateManager 重新声明关键状态**——属性栈只恢复真实 GL，不通知缓存；实测 8256 位掩码下混合因子甚至未被恢复。详见 ic2-asp-bytecode-notes §六。

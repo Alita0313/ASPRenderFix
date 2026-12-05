@@ -9,8 +9,8 @@ import java.util.Set;
 
 /**
  * 按需动态加载插件：对每一个 mixin 注入目标逐一探测。
- * 目标类（来自 ASP 或 SSP）不存在时自动跳过对应注入，
- * 确保只装其中一个 mod、或两个都不装时，服务器/客户端零报错启动。
+ * 目标类（来自 ASP）不存在时自动跳过对应注入，
+ * 确保未安装 ASP 时，服务器/客户端零报错启动。
  */
 public class ASPCompatMixinPlugin implements IMixinConfigPlugin {
 

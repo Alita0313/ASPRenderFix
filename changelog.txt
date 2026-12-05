@@ -1,23 +1,28 @@
-1.12.x Changelog
-1.0-pre
-=======
- - 1.0-pre-17 Enable promotion from actions
- - 1.0-pre-16 Fix MDK run configs, and add fix for IntelliJ issues.
- - 1.0-pre-15 Fix infinite recursion in Biome Dict error message (#10725)
- - 1.0-pre-14 Migrate to Github Actions
- - 1.0-pre-13 Don't download log4j-slf4j18-impl (#8293)
- - 1.0-pre-12 Update Installer to 2.1.+ and fix logging on server (#8286)
-              Update references of files.mcf.net/maven to maven.mcf.net
- - 1.0-pre-11 [#8281] Fix the output on Linux in the terminal. (#8282)
- - 1.0-pre-10 Fix an issue with the version number generation as well as the logging pattern output. (#8279)
- - 1.0-pre-9  [CVE-2021-44228]: Update Log4J to fix the security issue inside it. (#8275)
- - 1.0-pre-8  Only apply the MC-68754 fix on Windows, closes #7546 (#7549)
-              MC-68754 only affects Minecraft on Windows, as per the comments on Mojang's bug tracker, and the LWJGL bug report (https://github.com/LWJGL/lwjgl/issues/142). This change simply checks if the OS running Minecraft is Windows before applying the fix. This was tested on Windows 10, MacOS Mojave, and Lubuntu (5.8.0-31), and all platforms allowed the window to be resized as expected after exiting fullscreen. As the MC-68754 fix was the cause of #7546, this issue is fixed by applying this patch.
- - 1.0-pre-7  Fixed the universal jar not having a main class or classpath, for server installations.
- - 1.0-pre-6  Updated License headers
-              (cherry picked from commit 7b852e5cab5f4114f0efe7956666e68521bed6f3)
- - 1.0-pre-5  Fix installer json data entry format.
- - 1.0-pre-4  Skip userdev remap as we don't have any yet.
- - 1.0-pre-3  Fix J13 ambiguous reference and JenkinsFile skipping a step.
- - 1.0-pre-2  Migrate to FG3
- - 1.0-pre-1  Fix CME when removing ticket managers (#5861)
+ASPRenderFix Changelog
+======================
+
+1.0.1
+=====
+ - 修复：混合状态泄漏导致邻居方块实体"幽灵化"——renderCore 的裸 GL11 调用
+   绕过 GlStateManager 缓存，加色因子 (770,1) 经 popAttrib 泄漏后无人纠正，
+   之后渲染的箱子/机器整体呈半透明；现全部改为缓存感知调用，并在
+   popAttrib 后强制收敛混合状态（blendFunc/lighting/depthMask/color）。
+ - 修复：断电宽限计数器溢出——updateEntityServer 的 byte 字段 wait 在熄灭后
+   持续自增，溢出为负值后宽限判定重新成立，0 EU/t 时机器以约 12.8 秒周期
+   循环闪烁；现钳制溢出，断电 2 秒宽限后稳定熄灭。
+ - 移除：Super Solar Panels (SSP) 全部支持代码与配置（依赖声明、mixin、
+   README 章节）。
+ - 移除：冗余的服务端 active 同步修复——字节码核实 IC2 TileEntityBlock.
+   setActive() 原生即通过 IC2 网络下发 "active" 字段，无需补丁。
+ - 移除：误诊期产物 TransformerActiveSync / 渲染上下文门控，模型深度括号
+   恢复无条件生效并改用 GlStateManager.depthMask。
+ - 变更：删除 acceptableRemoteVersions，要求客户端与服务端同时安装
+   （含服务端逻辑修复）。
+ - 变更：Gradle 发行版改为腾讯镜像；libs/*.jar 入库（.gitignore 移除）。
+ - 新增：docs/ic2-asp-bytecode-notes.md——IC2 字段同步全链路与渲染管线
+   的字节码级考据、GL 状态铁律、排查案例复盘。
+
+1.0.0
+=====
+ - 初始版本：renderCore 顶点色与光照贴图补全（等离子体/粒子光效可见），
+   半透明工作区不写深度使光效透出。

@@ -6,13 +6,10 @@
   "compatibilityLevel": "JAVA_8",
   "target": "@env(DEFAULT)",
   "mixins": [
-    "MixinTileMolecularTransformer",
-    "MixinTileMolecularTransformerSSP"
+    "MixinTileMolecularTransformer"
   ],
   "client": [
     "client.MixinRenderMolecularTransformer",
-    "client.MixinRenderMolecularTransformerSSP",
-    "client.MixinTransformerModel",
-    "client.MixinTransformerModelSSP"
+    "client.MixinTransformerModel"
   ]
 }

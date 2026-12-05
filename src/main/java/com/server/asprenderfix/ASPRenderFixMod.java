@@ -10,14 +10,15 @@ import java.util.List;
         modid = ASPRenderFixMod.MODID,
         name = ASPRenderFixMod.NAME,
         version = ASPRenderFixMod.VERSION,
-        dependencies = "required-after:mixinbooter;after:advanced_solar_panels;after:super_solar_panels",
-        acceptableRemoteVersions = "*" // 允许单端或双端安装，不会因为另一端没装而拒绝连接
+        dependencies = "required-after:mixinbooter;after:advanced_solar_panels"
+        // 无 acceptableRemoteVersions：本模组含服务端逻辑修复（wait 溢出钳制），
+        // 要求客户端与服务端同时安装，未装一端将拒绝连接
 )
 public class ASPRenderFixMod implements ILateMixinLoader {
 
     public static final String MODID = "asprenderfix";
     public static final String NAME = "ASP Molecular Transformer Render Fix";
-    public static final String VERSION = "1.0.0";
+    public static final String VERSION = "1.0.1";
 
     @Override
     public List<String> getMixinConfigs() {

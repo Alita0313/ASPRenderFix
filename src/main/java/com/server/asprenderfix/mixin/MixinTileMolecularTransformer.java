@@ -1,57 +1,37 @@
 package com.server.asprenderfix.mixin;
 
-import com.server.asprenderfix.TransformerActiveSync;
-import ic2.core.block.TileEntityBlock;
-import net.minecraft.tileentity.TileEntity;
+import com.chocohead.advsolar.tiles.TileEntityMolecularAssembler;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-
-import java.util.List;
 
 /**
- * Advanced Solar Panels 4.3.0 分子重组仪服务端状态同步。
+ * ASP 4.3.0 分子重组仪断电宽限计数器溢出修复。
  *
- * 注意 1：每个可选 mod 必须使用独立的单目标 mixin —— 多目标 mixin 在任一
- * 目标缺失时会被 mixin 框架整体标记失败。
+ * updateEntityServer() 的断电宽限逻辑：配方进行中且 energyIn <= 0 时 wait 每 tick
+ * 自增，wait >= 40 即视为不应工作（熄灭）。但 wait 是 byte——熄灭后它仍在自增，
+ * 127 + 1 溢出为 -128 后 "-128 < 40" 判定重新成立，机器再次点亮并持续 168 tick，
+ * 形成"亮 8.4 秒 / 灭 4.4 秒"的 12.8 秒周期闪烁循环。
  *
- * 注意 2：辅助类（TransformerActiveSync 等）不能放在 mixin 包里 —— mixin
- * 配置声明的包属于 mixin 框架命名空间，其中的非 mixin 类会被拒绝加载
- * （NoClassDefFoundError）。
+ * 1.7.10（3.5.1）无此问题：其 setActive(true) 只在 energyBuffer > 0（当 tick 真有
+ * 能量注入）时调用，0 EU/t 输入机器稳定熄灭。
  *
- * 注意 3：MixinBooter 12.3 的 mixin 分支解析继承层次 @Shadow 有缺陷，
- * 12.6 已修复；如需兼容 12.3，把 @Shadow 改回运行期强转
- * {@code ((ic2.core.block.TileEntityBlock)(Object)this).getActive()}。
+ * 修复：tick 头部检测 wait 溢出（负值）即钳回 40，保持"≥40 = 熄灭"的稳定状态。
+ * wait 为目标类自身声明字段（非继承链），@Shadow 直接解析，无 MixinBooter 兼容问题。
  */
-@Mixin(targets = "com.chocohead.advsolar.tiles.TileEntityMolecularAssembler", remap = false)
-public abstract class MixinTileMolecularTransformer extends TileEntity {
+@Mixin(value = TileEntityMolecularAssembler.class, remap = false)
+public abstract class MixinTileMolecularTransformer {
 
-    @Unique
-    private final TransformerActiveSync aspfix$sync = new TransformerActiveSync();
+    /** 断电宽限计数器（目标类自有 protected byte 字段） */
+    @Shadow
+    protected byte wait;
 
-    /**
-     * 追加同步字段白名单：玩家进入机器所在区块时，IC2 底层会随初始数据
-     * 下发 "active"，保证路过就能看到光效。幂等：基类已登记则跳过。
-     */
-    @Inject(method = "getNetworkedFields", at = @At("RETURN"))
-    private void aspfix$onGetNetworkedFields(CallbackInfoReturnable<List<String>> cir) {
-        List<String> fields = cir.getReturnValue();
-        if (fields != null && !fields.contains("active")) {
-            fields.add("active");
+    @Inject(method = "updateEntityServer", at = @At("HEAD"))
+    private void aspfix$clampWaitOverflow(CallbackInfo ci) {
+        if (this.wait < 0) {
+            this.wait = 40; // byte 溢出钳制：消除 0 EU/t 断电时的周期性闪烁
         }
-    }
-
-    @Inject(method = "updateEntityServer", at = @At("RETURN"))
-    private void aspfix$onServerUpdateReturn(CallbackInfo ci) {
-        if (this.world == null || this.world.isRemote) {
-            return;
-        }
-        // 不用 @Shadow：本环境（MixinBooter 12.3/12.6 均复现）解析继承自 IC2 基类的
-        // shadow 成员会失败；运行期强转 + 直调是普通字节码调用，环境免疫。
-        boolean active = ((TileEntityBlock) (Object) this).getActive();
-        this.aspfix$sync.tick(this, active);
     }
 }
