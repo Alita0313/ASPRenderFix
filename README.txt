@@ -1,7 +1,7 @@
 =====================================================
  ASP Molecular Transformer Render Fix
  分子重组仪光效修复（ASPRenderFix）
- 版本 1.0.2 | Minecraft 1.12.2 | Forge
+ 版本 1.0.3 | Minecraft 1.12.2 | Forge
 =====================================================
 
 【这是什么】
@@ -65,8 +65,8 @@
 
 【安装】
 
- 1. 需要 MixinBooter 12.3+（唯一硬依赖），客户端与服务端都要装。
- 2. 将 ASPRenderFix-1.0.2.jar 放入 mods 文件夹即可。
+ 1. 需要 MixinBooter 11.8+（唯一硬依赖），客户端与服务端都要装。
+ 2. 将 ASPRenderFix-1.0.3.jar 放入 mods 文件夹即可。
  3. 本模组含服务端逻辑修复（断电宽限计数器钳制），客户端与服务端
     必须同时安装，单端缺失将拒绝连接。
 
@@ -95,7 +95,7 @@ docs/ic2-asp-bytecode-notes.md 与 docs/mcp-srg-cheatsheet.md。
 编译需要以下第三方 jar，自行下载后放入项目根目录的 libs/ 文件夹
 （因版权原因不入库，文件名需与下述完全一致）：
 
-  !mixinbooter-12.6.jar          —— MixinBooter（GitHub: CleanroomMC/MixinBooter releases）
+  !mixinbooter-11.8.jar          —— MixinBooter（GitHub: CleanroomMC/MixinBooter releases）
   Advanced+Solar+Panels-4.3.0.jar —— 高级太阳能（ CurseForge ）
   industrialcraft-2-2.8.222-ex112.jar —— 工业时代2（ CurseForge ）
 
@@ -103,7 +103,7 @@ docs/ic2-asp-bytecode-notes.md 与 docs/mcp-srg-cheatsheet.md。
   gradlew.bat build        （首次构建需联网下载 Forge 依赖）
   gradlew.bat build --offline  （依赖缓存后的推荐方式）
 
-产物位于 build/libs/ASPRenderFix-1.0.2.jar
+产物位于 build/libs/ASPRenderFix-1.0.3.jar
 
 工具：tools/desrg.py 可将 1.12.2 反编译源码中的 SRG 混淆名批量替换
 为可读名并清理反编译注释，便于对照分析其他模组。

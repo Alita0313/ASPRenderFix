@@ -13,7 +13,7 @@ apply plugin: 'net.minecraftforge.gradle'
 apply plugin: 'eclipse'
 apply plugin: 'maven-publish'
 
-version = '1.0.2'
+version = '1.0.3'
 group = 'com.server.asprenderfix'
 archivesBaseName = 'ASPRenderFix'
 
@@ -67,7 +67,7 @@ dependencies {
 
     // MixinBooter: 提供 org.spongepowered.mixin 与 ILateMixinLoader（运行期由 mods 目录的同名 jar 提供）
     // ASP: mixin 注入目标；IC2: NetworkHelper 等 API（运行期均由已安装的 mod 提供）
-    compileOnly files('libs/!mixinbooter-12.6.jar', 'libs/Advanced+Solar+Panels-4.3.0.jar',
+    compileOnly files('libs/!mixinbooter-11.8.jar', 'libs/Advanced+Solar+Panels-4.3.0.jar',
             'libs/industrialcraft-2-2.8.222-ex112.jar')
 
     // You may put jars on which you depend on in ./libs or you may define them like so..
